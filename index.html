@@ -6,21 +6,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Константин Аникеев — сайты и цифровые продукты</title>
 <meta name="description" content="Константин Аникеев. Разработка сайтов и веб-приложений, интерактив и анимация.">
-<meta property="og:image" content="https://anknv555.github.io/ka-agency-card-3/assets/preview.jpg?v=tower1">
+<meta property="og:image" content="https://anknv555.github.io/ka-agency-card-3/assets/preview.jpg?v=rain1">
 <meta property="og:title" content="Константин Аникеев — сайты и цифровые продукты">
 <link rel="icon" href="assets/favicon.svg">
 <link rel="preload" href="assets/fonts/inter-tight-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/vendor/lenis.css">
-<link rel="stylesheet" href="style.css?v=tower1">
+<link rel="stylesheet" href="style.css?v=rain1">
 <script defer src="assets/vendor/gsap.min.js"></script>
-<script type="module" src="city.js?v=tower1"></script>
+<script type="module" src="city.js?v=rain1"></script>
 <script defer src="assets/vendor/lenis.min.js"></script>
-<script defer src="particles.js?v=tower1"></script><script defer src="script.js?v=tower1"></script>
+<script defer src="droplets.js"></script><script defer src="demos.js"></script>
+<script defer src="particles.js?v=rain1"></script><script defer src="script.js?v=rain1"></script>
 </head>
-<body>
+<body class="above">
 <canvas id="city" aria-hidden="true"></canvas>
-<div class="light"></div><div class="grain"></div>
-<div class="loading" aria-hidden="true"><div></div><output>KA</output></div>
+<div id="sky"><img src="assets/sky.png" alt="" fetchpriority="high"></div><div class="light"></div><div class="grain"></div>
+<div class="loading" aria-hidden="true"><div><i></i></div><output>00</output></div>
 <header><a href="#home" aria-label="В начало" class="brand"><img src="assets/logo.svg" alt="K&A Digital"></a>
 <nav><a href="#services">Услуги</a><i></i><a href="#contact">Контакты</a></nav></header>
 <aside>
@@ -30,7 +31,8 @@
 <a class="ask" href="https://t.me/A_K_V555">Задать вопрос ↗</a></div>
 </aside>
 <main>
-<section id="home" class="panel">
+<section id="home" class="panel"><div class="hello">Здравствуйте!</div></section>
+<section id="intro" class="panel">
 <div class="eyebrow">Фронтенд-разработчик</div>
 <h1>Константин<br>Аникеев</h1>
 <a class="more" href="#team">Обо мне ↓</a>
@@ -41,11 +43,11 @@
 <div class="role">Фронтенд-разработчик</div>
 <p>Превращаю макеты в работающие сайты. Пишу код, настраиваю анимации и адаптирую интерфейсы под разные экраны.</p>
 <a class="more" href="#services">Услуги ↓</a></div></article></section>
-<section id="services" class="panel service"><small>Услуги &nbsp; / &nbsp; 01 — 05</small><h2>Лендинги</h2><div class="space"></div><p>Один продукт, одна страница. Веду от первого экрана к заявке.</p></section>
-<section id="sites" class="panel service"><small>Услуги &nbsp; / &nbsp; 02 — 05</small><h2>Сайты</h2><div class="space"></div><p>Собираю структуру, дизайн и код в единый сайт для бизнеса.</p></section>
-<section id="apps" class="panel service"><small>Услуги &nbsp; / &nbsp; 03 — 05</small><h2>Веб-приложения</h2><div class="space"></div><p>Создаю личные кабинеты, каталоги и рабочие панели.</p></section>
-<section id="interactive" class="panel service"><small>Услуги &nbsp; / &nbsp; 04 — 05</small><h2>Интерактив</h2><div class="space"></div><p>Делаю конфигураторы и 3D-сцены, которыми можно управлять.</p></section>
-<section id="animation" class="panel service"><small>Услуги &nbsp; / &nbsp; 05 — 05</small><h2>Анимация</h2><div class="space"></div><p>Связываю прокрутку, типографику и движение в одном ритме.</p></section>
+<section id="services" class="panel service"><small>Услуги &nbsp; / &nbsp; 01 — 05</small><h2>Лендинги</h2><button class="demo" aria-label="Сменить палитру"><canvas aria-hidden="true"></canvas><span>Сменить палитру ↗</span></button><p>Один продукт, одна страница. Веду от первого экрана к заявке.</p></section>
+<section id="sites" class="panel service"><small>Услуги &nbsp; / &nbsp; 02 — 05</small><h2>Сайты</h2><button class="demo" aria-label="Сменить вид"><canvas aria-hidden="true"></canvas><span>Сменить вид ↗</span></button><p>Собираю структуру, дизайн и код в единый сайт для бизнеса.</p></section>
+<section id="apps" class="panel service"><small>Услуги &nbsp; / &nbsp; 03 — 05</small><h2>Веб-приложения</h2><button class="demo" aria-label="Обновить график"><canvas aria-hidden="true"></canvas><span>Обновить график ↗</span></button><p>Создаю личные кабинеты, каталоги и рабочие панели.</p></section>
+<section id="interactive" class="panel service"><small>Услуги &nbsp; / &nbsp; 04 — 05</small><h2>Интерактив</h2><button class="demo" aria-label="Пустить волну"><canvas aria-hidden="true"></canvas><span>Пустить волну ↗</span></button><p>Делаю конфигураторы и 3D-сцены, которыми можно управлять.</p></section>
+<section id="animation" class="panel service"><small>Услуги &nbsp; / &nbsp; 05 — 05</small><h2>Анимация</h2><button class="demo" aria-label="Сменить ритм"><canvas aria-hidden="true"></canvas><span>Сменить ритм ↗</span></button><p>Связываю прокрутку, типографику и движение в одном ритме.</p></section>
 <section id="manifest" class="panel"><small>Манифест</small><h2>Сначала выясняю, зачем вам сайт. Затем собираю прототип и вместе с вами проверяю, как он работает.</h2><a class="more" href="#contact">Дальше ↓</a></section>
 <footer id="contact" class="panel"><small>Контакты</small><h2>Обсудим<br>ваш проект</h2>
 <a href="mailto:anknv555@gmail.com">anknv555@gmail.com ↗</a>
@@ -53,9 +55,9 @@
 <a href="https://t.me/A_K_V555">Telegram · @A_K_V555 ↗</a>
 <a class="more" href="#home">Наверх ↑</a></footer>
 </main>
-<div class="sculpture" aria-hidden="true"></div>
-<div class="steps"><button aria-label="Назад">←</button><span>01 / 09</span><button aria-label="Вперёд">→</button></div>
-<a class="hint" href="#team">Листайте вниз ↓</a>
+<canvas id="drops" aria-hidden="true"></canvas>
+<div class="steps"><button aria-label="Назад">←</button><span>01 / 10</span><button aria-label="Вперёд">→</button></div>
+<a class="hint" href="#intro">Листайте вниз <b>↓</b></a>
 <div class="track" aria-hidden="true"><i></i></div>
-<div class="ticker" aria-hidden="true">Лендинги · Сайты · Веб-приложения · Интерактив · Анимация · </div>
+
 </body></html>

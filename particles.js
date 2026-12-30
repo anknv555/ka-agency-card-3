@@ -114,7 +114,7 @@ function particleCard(signal){
  const clamp=n=>Math.max(0,Math.min(1,n));
  function draw(t){
    if(!count)return;
-   const visibility=1-Math.min(1,Math.abs((window.routePosition||0)-1)*1.5);
+   const visibility=1-Math.min(1,Math.abs((window.routePosition||0)-2)*1.5);
 
    const p=visibility, q=visibility;
    name.style.opacity=clamp((q-.76)/.24);
@@ -125,7 +125,7 @@ function particleCard(signal){
  }
  function loop(t){
    if(!visible)return;
-   if(Math.abs((window.routePosition||0)-1)>1.05){raf=requestAnimationFrame(loop);return;}
+   if(Math.abs((window.routePosition||0)-2)>1.05){raf=requestAnimationFrame(loop);return;}
    draw(t);raf=requestAnimationFrame(loop);
  }
  const observer=new IntersectionObserver(([entry])=>{
