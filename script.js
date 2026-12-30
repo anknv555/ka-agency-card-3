@@ -215,33 +215,26 @@ document.fonts.ready.then(()=>{
    titles.filter(t=>t!==manifesto&&!t.closest('#team')).forEach(split);
    fit();
    if(desk)pointer(signal);
-   // The portrait and biography enter separately on narrow screens.
-   gsap.timeline({scrollTrigger:{trigger:'.portrait',start:'top 89%',once:true}})
-     .from('.portrait',{clipPath:'inset(16% 12% 65% 12%)',y:48,duration:1.1,ease:'power3.out'})
-     .from('.portrait img',{scale:1.16,yPercent:5,duration:1.45,ease:'power3.out'},0);
-   gsap.timeline({scrollTrigger:{trigger:'.bio',start:'top 91%',once:true}})
-     .from('.bio',{y:46,duration:1,ease:'power3.out'})
-     .from('.bio small',{opacity:0,y:14,duration:.5},.06)
-     .from('.bio h2 span',{opacity:0,yPercent:60,clipPath:'inset(0 0 100% 0)',duration:.85,stagger:.11,ease:'power3.out'},.12)
-     .from('.bio .role,.bio p',{opacity:0,y:24,duration:.68,stagger:.12,ease:'power3.out'},.4);
+   particleCard(signal);
    gsap.from(manifesto.children,{opacity:0,y:28,duration:.6,stagger:.045,ease:'power3.out',
-     scrollTrigger:{trigger:manifesto,start:'top 92%',once:true}});
+     scrollTrigger:{trigger:manifesto,start:'top 92%',end:'bottom 15%',toggleActions:'restart none restart none'}});
    titles.filter(t=>t.closest('footer')).forEach(t=>{
-     ScrollTrigger.create({trigger:t,start:'top 94%',animation:letters(t),once:true});
+     ScrollTrigger.create({trigger:t,start:'top 94%',animation:letters(t),toggleActions:'restart none restart none'});
    });
    syncServices();
    const hero=letters($('h1'));
+   const shape={open:0};
+   const unfold=gsap.fromTo(shape,{open:0},{open:1,duration:1.55,ease:'power3.inOut',paused:true,onUpdate:()=>ink(shape.open)});
+   function replayHero(){hero.restart();unfold.restart()}
    if(first){
-     first=false;
-     const shape={open:0};
-     ink(0);
-     const unfold=gsap.to(shape,{open:1,duration:1.55,ease:'power3.inOut',paused:true,onUpdate:()=>ink(shape.open)});
-     loader(()=>{hero.play();unfold.play()});
-   }else{hero.progress(1);ink()}
-   all('.rule').forEach(el=>gsap.fromTo(el,{scaleX:0},{scaleX:1,duration:.9,ease:'power4.out',scrollTrigger:{trigger:el,start:'top 93%',once:true}}));
+     first=false;ink(0);
+     loader(replayHero);
+   }else{hero.progress(1);unfold.progress(1)}
+   ScrollTrigger.create({trigger:'#home',start:'top top',end:'bottom 10%',onEnterBack:replayHero});
+   all('.rule').forEach(el=>gsap.fromTo(el,{scaleX:0},{scaleX:1,duration:.9,ease:'power4.out',scrollTrigger:{trigger:el,start:'top 93%',end:'bottom 15%',toggleActions:'restart none restart none'}}));
    all('[data-code]').forEach(el=>{
      el.addEventListener('pointerenter',()=>scramble(el),{signal});
-     if(!el.closest('#services'))ScrollTrigger.create({trigger:el,start:'top 89%',once:true,onEnter:()=>scramble(el)});
+     if(!el.closest('#services'))ScrollTrigger.create({trigger:el,start:'top 89%',end:'bottom 15%',onEnter:()=>scramble(el),onEnterBack:()=>scramble(el)});
    });
    const loops=all('.strip div').map(el=>gsap.fromTo(el,{xPercent:0},{xPercent:-50,ease:'none',duration:49,repeat:-1}));
    if(desk&&window.Lenis){
