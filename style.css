@@ -315,3 +315,15 @@ main{z-index:2}
  .zoomed .sampleTitle{font-size:11.2vw}
  .zoomed .calc{justify-content:space-evenly}
 }
+.weather{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#rain{position:absolute;inset:-480px -100px -20px -100px;will-change:transform;animation:shower 1.08s linear infinite;opacity:0}
+@keyframes shower{from{transform:skewX(-7deg) translate3d(0,0,0)}to{transform:skewX(-7deg) translate3d(0,480px,0)}}
+@media(pointer:coarse),(max-width:800px){
+ .grain{display:none}
+ nav,.ask,.more,#menu,.steps,.panel,.panel:not(#home),#intro{backdrop-filter:none;-webkit-backdrop-filter:none}
+ .panel:not(#home):before{animation:none}
+ #intro{background-color:#07152bd9}
+ .panel:not(#home){background-color:#0a1736c9}
+ .zoomed #rain{animation-play-state:paused}
+}
+@media(prefers-reduced-motion:reduce){.weather,#drops{display:none}}

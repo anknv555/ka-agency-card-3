@@ -1,12 +1,13 @@
 // Lit rooms are painted into a cylindrical atlas instead of issuing a draw call per pane.
 import * as T from './assets/vendor/three.module.min.js';
-export function architecture(scene,rnd,box,flush){
+export function architecture(scene,rnd,box,flush,mobile){
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const surface=(w,h)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d')};
  function texture(c){
-   const t=new T.CanvasTexture(c.canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+   const t=new T.CanvasTexture(c.canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=mobile?1:4;return t;
  }
- const c=surface(3072,3072);
+ const c=surface(mobile?1536:3072,mobile?1536:3072);
+ if(mobile)c.scale(.5,.5);
  function rect(x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h)}
  function person(x,y,s){
    c.save();c.translate(x,y);c.scale(rnd()>.5?s:-s,s);
@@ -157,6 +158,7 @@ export function architecture(scene,rnd,box,flush){
  cube.clearGroups();
  function roof(x,h,z,w,d){
    box(x,h,z,w+.055,.118,d+.055,0x243241);
+   if(mobile&&Math.hypot(x,z)>42)return;
    for(const sign of [-1,1]){
      box(x,h+.14,z+sign*d/2,w+.1,.22,.07,0x435064);
      box(x+sign*w/2,h+.14,z,.07,.22,d,0x435064);
@@ -165,12 +167,13 @@ export function architecture(scene,rnd,box,flush){
    box(x-w*.14,h+.83,z,w*.41,.055,d*.42,0x3e4c57);
    for(let q=-1;q<=1;q++){
      box(x+w*.26,h+.25,z+q*d*.23,w*.17,.43,d*.16,0x3a4d5e);
-     for(let l=-2;l<=2;l++)box(x+w*.26+l*.16,h+.47,z+q*d*.23,.076,.025,d*.128,0x0f1721);
+     if(!mobile)for(let l=-2;l<=2;l++)box(x+w*.26+l*.16,h+.47,z+q*d*.23,.076,.025,d*.128,0x0f1721);
    }
  }
  for(let i=-12;i<=12;i++)for(let j=-11;j<=11;j++){
    const x=i*8.6,z=j*10;
    if(Math.hypot(x,z)<25||j===1||rnd()<.15)continue;
+   if(mobile&&Math.hypot(x,z)>63)continue;
    const h=7+rnd()**1.6*39,w=5+rnd()*2.5;
    const mesh=new T.Mesh(cube,pick(mats));mesh.scale.set(w,h,6.6);mesh.position.set(x,h/2,z);buildings.add(mesh);
    roof(x,h,z,w,6.6);

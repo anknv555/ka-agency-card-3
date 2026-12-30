@@ -1,8 +1,8 @@
 function serviceDemos(){
  const gallery=$('.sample'),projects=[
    ['sky.png','Дом над<br>облаками'],
-   ['tower.jpg?v=water2','Башня<br>«Север»'],
-   ['street.jpg?v=water2','Улица<br>света']
+   ['tower.jpg?v=flow3','Башня<br>«Север»'],
+   ['street.jpg?v=flow3','Улица<br>света']
  ];
  let index=0;
  function show(delta){

@@ -1,6 +1,6 @@
 // Transparent foliage sprites layered around real branching trunks.
 import * as T from './assets/vendor/three.module.min.js';
-export function canopy(scene){
+export function canopy(scene,mobile){
  let seed=644;
  const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
  const materials=[];
@@ -14,7 +14,7 @@ export function canopy(scene){
      if(l){
        for(const d of [-1,1])twig(x1,y1,len*(.65+.21*rand()),a+d*.53*rand(),l-1);
      }else{
-       for(let j=0;j<68;j++){
+       for(let j=0;j<(mobile?28:68);j++){
          const angle=rand()*6.28,r=rand()**.5*32;
          const xx=x1+Math.cos(angle)*r,yy=y1+Math.sin(angle)*r;
          const v=(640-yy)/640,light=6+rand()*12+v**3*16;
@@ -30,6 +30,7 @@ export function canopy(scene){
  return (x,z)=>{
    const height=3.45+rand()*.78;
    for(let j=-1;j<=1;j++){
+     if(mobile&&j!==0)continue;
      const tree=new T.Sprite(materials[j+1]);
      tree.scale.set(3.9,height,1);tree.position.set(x+j*.18,1+height*.48,z+j*.44);
      scene.add(tree);

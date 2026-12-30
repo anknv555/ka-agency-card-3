@@ -1,12 +1,13 @@
-import {canopy,coupe} from './detail.js';
-import {architecture} from './architecture.js?v=water2';
-import {rain} from './rain.js?v=water2';
+import {canopy,coupe} from './detail.js?v=flow3';
+import {architecture} from './architecture.js?v=flow3';
+
 import * as T from './assets/vendor/three.module.min.js';
 const canvas=document.querySelector('#city');
-const gpu=canvas.getContext('webgl2',{alpha:true,antialias:true});
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<=800;
+const gpu=canvas.getContext('webgl2',{alpha:true,antialias:!mobile});
 if(gpu) build();
 function build(){
- const renderer=new T.WebGLRenderer({canvas,context:gpu,alpha:true,antialias:true});
+ const renderer=new T.WebGLRenderer({canvas,context:gpu,alpha:true,antialias:!mobile});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.08,110);
  scene.fog=new T.FogExp2(0x0c1423,.031);
  const sun=new T.DirectionalLight(0xb9edff,2.25);
@@ -34,9 +35,10 @@ function build(){
    }
    batches.clear();
  }
- architecture(scene,rnd,box,flush);
+ architecture(scene,rnd,box,flush,mobile);
  const lamps=[0xa4fcff,0x76d5ff,0x377cba,0xb7baff,0x79bffb,0xddacf7,0xffdcca];
- const tree=canopy(scene);
+ const ground=new T.Group();scene.add(ground);
+ const tree=canopy(ground,mobile);
  const base=new T.Group();scene.add(base);
  // Kerbs, lane markings, crossing, pools of light, tree pits.
  box(0,-.17,0,300,.27,300,0x0e1221);
@@ -64,29 +66,30 @@ function build(){
    s.position.set(x,y,z);s.scale.set(w,w,1);parent.add(s);
  }
  for(let i=-7;i<=7;i++){
+   if(mobile&&Math.abs(i)>3)continue;
    const x=4.8*i-1.6;
    for(const z of [3.65,11.44]){
      if((z>8&&Math.abs(x)<6)||(z<8&&Math.abs(x-4)<1.9))continue;
      box(x,.19,z,1.12,.22,1.12,0x152836);
      box(x,1.23,z,.13,2.2,.13,0x58435b);
      tree(x,z);
-     pool(scene,x,.106,z,4,2.4,0,.94);
+     pool(ground,x,.106,z,4,2.4,0,.94);
    }
    if(i%2===0){
      box(x+1.6,2,4.35,.055,4,.055,0x577992);
      box(x+1.6,4,4.79,.07,.06,.93,0x73c0dc);
      box(x+1.6,3.94,5.18,.18,.04,.57,0xccfcff,true);
-     halo(scene,x+1.6,3.92,5.18,1.65,0x58ddff);
-     pool(scene,x+1.6,.02,6.6,4.2,5,0x439fff,.5);
+     halo(ground,x+1.6,3.92,5.18,1.65,0x58ddff);
+     pool(ground,x+1.6,.02,6.6,4.2,5,0x439fff,.5);
    }
  }
 
- pool(scene,0,.115,3.1,5,3,0x6fdcff);
- flush(scene);
+ pool(ground,0,.115,3.1,5,3,0x6fdcff);
+ flush(ground);
  // Reflections on the pavement and facade rim lights.
- for(let j=0;j<90;j++){
+ for(let j=0;j<(mobile?12:90);j++){
    const x=rnd()*26-13;
-   pool(scene,x,.015,4.7+rnd()*5.6,.035+rnd()*.16,.2+rnd()*1.7,pick(lamps),.04+rnd()*.13);
+   pool(ground,x,.015,4.7+rnd()*5.6,.035+rnd()*.16,.2+rnd()*1.7,pick(lamps),.04+rnd()*.13);
  }
  for(let j=0;j<18;j++){
    const a=j*1.14;
@@ -105,7 +108,7 @@ function build(){
    for(const sign of [-1,1]){
      for(const sx of [-1,1]){
        box(sx*.925,.25,sign*.627,.068,.068,.024,0x1e2c34);
-       for(let j=0;j<7;j++){
+       for(let j=0;j<(mobile?0:7);j++){
          const spoke=new T.Mesh(block,new T.MeshStandardMaterial({color:0xa1adbf}));
          spoke.position.set(sx*.925,.25,sign*.628);spoke.scale.set(.021,.263,.015);spoke.rotation.z=j*Math.PI/7;car.add(spoke);
        }
@@ -129,11 +132,11 @@ function build(){
    pool(car,0,.025,0,4.8,2.5,0,.97);
    pool(car,2.3,.035,0,4.6,2.2,0x99dbff,.82);
    pool(car,-1.69,.035,0,1.4,1.5,0xff194b,.54);
-   flush(car);scene.add(car);cars.push(car);
+   flush(car);ground.add(car);cars.push(car);
    car.rotation.y=i%2?Math.PI:0;car.position.z=i%2?6.07:8.95;
  }
  // Wet asphalt receives a reflected street view with ripple distortion.
- const mirror=new T.WebGLRenderTarget(640,384);
+ const mirror=new T.WebGLRenderTarget(mobile?160:480,mobile?256:300);
  const reflectionCamera=new T.PerspectiveCamera();
  const water=new T.Mesh(new T.PlaneGeometry(200,5.75),new T.ShaderMaterial({
    uniforms:{map:{value:mirror.texture},clock:{value:0}},
@@ -160,52 +163,42 @@ function build(){
    }`
  }));
  water.rotation.x=-Math.PI/2;water.position.set(0,.002,7.53);scene.add(water);
- const weather=rain(scene);
- // Points follow a helical path through the glass and along its outer edge.
- const coords=[],colors=[];
- for(let i=0;i<43000;i++){
-   const y=rnd()*57,a=y*1.14+rnd()*1.42,r=2.1+Math.pow(rnd(),3)*4.5;
-   coords.push(Math.sin(a)*r,y+rnd()*.75,Math.cos(a)*r);
-   const c=new T.Color(pick([0x73fdff,0x75b7ff,0xff64e2,0xd78eff,0xff965a])).multiplyScalar(.18+rnd()*.75);
-   colors.push(c.r,c.g,c.b);
- }
- const cloud=new T.BufferGeometry();
- cloud.setAttribute('position',new T.Float32BufferAttribute(coords,3));
- cloud.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const dust=new T.Points(cloud,new T.PointsMaterial({vertexColors:true,size:.046,blending:T.AdditiveBlending,transparent:true,opacity:.84,depthWrite:false}));
- scene.add(dust);
  canvas.addEventListener('webglcontextlost',()=>document.body.classList.remove('rendered'));
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let last=0,t=0,frame=0,mx=0,my=0,dx=0,dy=0,dirty=true;
+ let last=0,t=0,lastPosition=-1,lastReflection=-1000,mx=0,my=0,dx=0,dy=0,dirty=true;
  function resize(){
    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-   renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.45:1.2));
+   renderer.setPixelRatio(mobile?Math.min(1,Math.sqrt(370000/(innerWidth*innerHeight))):Math.min(devicePixelRatio,1.2));
    renderer.setSize(innerWidth,innerHeight,false);dirty=true;
  }
  resize();addEventListener('resize',resize);
  addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
- addEventListener('scroll',()=>dirty=true,{passive:true});
+
  function draw(now){
    requestAnimationFrame(draw);
-   if(gpu.isContextLost()||document.hidden||(!dirty&&(reduced.matches||now-last<32)))return;
-   const dt=Math.min(.08,(now-last)/1000);last=now;dirty=false;
-   if(!window.routePosition&&document.body.classList.contains('rendered'))return;
-   if(!reduced.matches){t+=dt;dx+=(mx-dx)*.055;dy+=(my-dy)*.055}
    const travel=window.routePosition||0,p=travel>=6?travel+1:Math.max(0,travel-1)*1.4;
+   if(document.hidden||gpu.isContextLost())return;
+   const changed=travel!==lastPosition;
+   if(travel<.1&&lastPosition!==-1){lastPosition=travel;return}
+   if(!dirty&&!changed&&(reduced.matches||(mobile&&p<5.7)||now-last<32))return;
+   const dt=Math.min(.08,(now-last)/1000);last=now;dirty=false;lastPosition=travel;
+   if(!reduced.matches){t+=dt;dx+=(mx-dx)*.055;dy+=(my-dy)*.055}
+   ground.visible=p>4.65;
    const ease=T.MathUtils.smoothstep(p,6.7,8),entry=T.MathUtils.smoothstep(travel,.08,1);
-   const angle=-4.95+5.35*T.MathUtils.smoothstep(p,0,5.8)+Math.sin(t*.16)*.05+dx*.13;
+   const angle=-4.95+5.35*T.MathUtils.smoothstep(p,0,5.8)+(mobile?0:Math.sin(t*.16)*.05+dx*.13);
    const radius=innerWidth<760?16.8:13.6;
    const y=50.25-5.73*Math.min(7,p), mix=(a,b)=>a+(b-a)*ease;
    const high=(1-entry)*22;
    camera.position.set(mix(Math.sin(angle)*radius,6.4+dx),mix(y+2.7+dy+high,6.0+dy),mix(Math.cos(angle)*radius,innerWidth<760?21:17.2));
    const target=new T.Vector3(mix(0,1.1),mix(y+high*.75,innerWidth<760?3.7:2.9),mix(0,6.1));
    camera.lookAt(target);
-   weather(t,travel,camera);
-   dust.rotation.y=t*.087;dust.material.opacity=.8*(1-ease*.92)*entry;
+
+
    cars.forEach((car,i)=>car.position.x=((t*(i%2?2.45:3.1)+Math.floor(i/2)*19+14+i%2*8)%38-19)*(i%2?-1:1));
    water.visible=p>5.7;
    water.material.uniforms.clock.value=t;
-   if(water.visible&&(frame++%3===0||reduced.matches)){
+   if(water.visible&&(now-lastReflection>(mobile?210:95)||reduced.matches)){
+     lastReflection=now;
      water.visible=false;base.visible=false;
      reflectionCamera.copy(camera);reflectionCamera.position.y*=-1;
      reflectionCamera.lookAt(target.x,-target.y,target.z);
