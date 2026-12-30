@@ -38,7 +38,7 @@ function fit(){
    const width=t.matches('h1')?innerWidth*(innerWidth<=800?.889:.548):
      t.closest('.bio')?t.clientWidth:t.parentElement.clientWidth-2*parseFloat(getComputedStyle(t.parentElement).paddingLeft);
    const max=Math.max(...[...t.children].map(s=>{const r=document.createRange();r.selectNodeContents(s);return r.getBoundingClientRect().width}));
-   if(max>0)t.style.fontSize=Math.min(innerWidth<=800&&t.closest(".rail")?innerHeight*.22:Infinity,parseFloat(getComputedStyle(t).fontSize)*width/max*(t.closest('#manifest')?.99:.985))+'px';
+   if(max>0)t.style.fontSize=Math.min(t.closest(".rail")?innerHeight*.19:Infinity,parseFloat(getComputedStyle(t).fontSize)*width/max*(t.closest('#manifest')?.99:.985))+'px';
  });
 }
 let lenis;
@@ -50,19 +50,77 @@ all('a[href^="#"]').forEach(a=>a.onclick=e=>{
  else target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 });
 const rail=$('.rail'), buttons=all('.controls button');
-$('#services').classList.add('slider');
-function updateControls(){
- const index=Math.round(rail.scrollLeft/rail.clientWidth);
+const services=$('#services'), stage=$('.stage'), count=panels.length-1;
+const lines=Array.from({length:28},()=>$('.sculpture').appendChild(document.createElement('i')));
+const notes=panels.map(panel=>$('.descriptions').appendChild(panel.querySelector('p').cloneNode(true)));
+let current=0, lastProgress;
+function renderServices(progress){
+ if(lastProgress===progress)return;
+ lastProgress=progress;
+ current=progress*count;
+ const index=Math.round(current);
  $('.controls span').textContent='0'+(index+1)+' / 05';
- buttons[0].disabled=index===0;
- buttons[1].disabled=index===panels.length-1;
+ buttons[0].disabled=current<.001;
+ buttons[1].disabled=current>count-.001;
+ if(!services.classList.contains('flow'))return;
+ rail.style.transform='translate3d('+(-100*current)+'%,0,0)';
+ lines.forEach((line,i)=>{
+   const depth=i/(lines.length-1);
+   const angle=depth*(12+214*progress);
+   const scale=(1-depth*.79)*(.73+.27*progress);
+   line.style.transform='rotate('+angle+'deg) scale('+scale+')';
+ });
+ notes.forEach((note,i)=>{
+   const d=i-current;
+   const blend=Math.max(0,Math.min(1,(.5-Math.abs(d))/.32));
+   note.style.opacity=blend*blend*(3-2*blend);
+   note.style.transform='translateY('+d*1.1+'em)';
+ });
 }
-buttons.forEach((button,i)=>button.onclick=()=>{
- rail.scrollBy({left:(i?1:-1)*rail.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-});
-rail.addEventListener('scroll',updateControls);
-window.addEventListener('resize',updateControls);
-updateControls();
+function syncServices(){
+ if(services.classList.contains('flow')){
+   const distance=services.offsetHeight-stage.offsetHeight;
+   renderServices(Math.min(1,Math.max(0,-services.getBoundingClientRect().top/distance)));
+ }else renderServices(rail.scrollLeft/(rail.clientWidth*count));
+}
+function moveService(step){
+ const target=Math.max(0,Math.min(count,Math.round(current)+step));
+ if(!services.classList.contains('flow')){
+   rail.scrollLeft=target*rail.clientWidth;
+   return;
+ }
+ const y=scrollY+services.getBoundingClientRect().top+(services.offsetHeight-stage.offsetHeight)*target/count;
+ if(lenis)lenis.scrollTo(y,{duration:.8});
+ else window.scrollTo({top:y,behavior:'smooth'});
+}
+buttons.forEach((button,i)=>button.onclick=()=>moveService(i?1:-1));
+rail.onkeydown=e=>{
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();moveService(e.key==='ArrowRight'?1:-1);
+ }
+};
+let touch;
+stage.addEventListener('touchstart',e=>touch=e.touches[0],{passive:true});
+stage.addEventListener('touchend',e=>{
+ if(!touch||!services.classList.contains('flow'))return;
+ const dx=e.changedTouches[0].clientX-touch.clientX;
+ if(Math.abs(dx)>Math.max(45,Math.abs(e.changedTouches[0].clientY-touch.clientY)*1.5))moveService(-Math.sign(dx));
+ touch=null;
+},{passive:true});
+const motion=matchMedia('(prefers-reduced-motion:no-preference)');
+function layoutServices(){
+ services.classList.toggle('flow',motion.matches);
+ services.classList.toggle('slider',!motion.matches);
+ lastProgress=undefined;
+ rail.style.transform='';
+ rail.scrollLeft=0;
+ fit();syncServices();
+}
+motion.addEventListener('change',layoutServices);
+layoutServices();
+rail.addEventListener('scroll',syncServices);
+window.addEventListener('scroll',syncServices,{passive:true});
+window.addEventListener('resize',syncServices);
 function split(t){
  t.setAttribute('aria-label',t.innerText.replace(/\s+/g,' '));
  for(const s of t.children){
@@ -130,7 +188,7 @@ function startAtTop(){
 window.addEventListener('pageshow',startAtTop);
 document.fonts.ready.then(()=>{
  startAtTop();
- fit();window.addEventListener('resize',fit);
+ fit();syncServices();window.addEventListener('resize',fit);
  if(!window.gsap||!window.ScrollTrigger)return;
  gsap.registerPlugin(ScrollTrigger);gsap.ticker.lagSmoothing(0);
  ScrollTrigger.config({ignoreMobileResize:true});
@@ -145,17 +203,7 @@ document.fonts.ready.then(()=>{
    titles.filter(t=>!t.matches('h1')&&!t.closest('#services')).forEach(t=>{
      ScrollTrigger.create({trigger:t,start:'top 94%',animation:letters(t),once:true});
    });
-   const observer=new IntersectionObserver(entries=>{
-     for(const entry of entries){
-       if(!entry.isIntersecting)continue;
-       observer.unobserve(entry.target);
-       entry.target.querySelectorAll('i').forEach((line,i)=>{
-         line.animate([{transform:'rotate(0) scale(.25)',opacity:0},{transform:line.style.transform,opacity:1}],
-           {duration:780,delay:i*24,fill:'backwards',easing:'cubic-bezier(.2,.8,.2,1)'});
-       });
-     }
-   },{threshold:.35});
-   all('.glyph').forEach(g=>observer.observe(g));
+   syncServices();
    const hero=letters($('h1'));
    if(first){
      first=false;
@@ -184,7 +232,7 @@ document.fonts.ready.then(()=>{
    document.addEventListener('click',burst,{signal});
    ScrollTrigger.refresh();
    return ()=>{
-     ctrl.abort();gsap.ticker.remove(tick);lenis?.destroy();lenis=null;observer.disconnect();ink();$('#intro').style.display='none';
+     ctrl.abort();gsap.ticker.remove(tick);lenis?.destroy();lenis=null;ink();$('#intro').style.display='none';
      document.body.classList.remove('motion','custom');
      all('h1 span,h2 span').forEach(s=>s.textContent=s.textContent);
 
