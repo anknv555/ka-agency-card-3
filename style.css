@@ -144,8 +144,8 @@ html.lenis body{height:800svh}
 }
 #intro:before{background:radial-gradient(ellipse at 87% 117%,#f2ac7930,transparent 41%),radial-gradient(ellipse at 0% 12%,#4252b64a,transparent 62%)}
 *{-webkit-tap-highlight-color:transparent}
-body:not(.rendered) #city{background:#090f1c url(assets/tower.jpg?v=water2) center/cover no-repeat}
-body.street:not(.rendered) #city{background-image:url(assets/street.jpg?v=water2)}
+body:not(.rendered) #city{background:#090f1c url(assets/tower.jpg?v=flow3) center/cover no-repeat}
+body.street:not(.rendered) #city{background-image:url(assets/street.jpg?v=flow3)}
 #sections a{text-shadow:0 2px 6px #03020e}
 #sections a:not(.ask){min-height:26px}
 .eyebrow{letter-spacing:.13em}
