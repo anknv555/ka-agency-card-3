@@ -37,7 +37,11 @@ function particleCard(signal){
    gl_PointSize=dpr*max(1.,(1.05+point.z*.62+loose*depth*.65+dust*depth)*layer.y);
    float power=point.z*(1.-loose*.57)*(.95+.05*sin(time*2.+seed*300.));
    color=mix(vec3(.86,.95,1.),vec3(.18,.67,1.),min(1.,loose+seed*.35+dust*.4))*power;
-   color*=mix(1.,1.-smoothstep(.76,1.,p),layer.x);
+   if(layer.x<.5){
+     color=vec3(power*(1.-smoothstep(.59,.96,p)));
+   }else{
+     color*=1.-smoothstep(.76,1.,p);
+   }
  }`);
  shader(gl.FRAGMENT_SHADER,`
  precision mediump float;
@@ -73,11 +77,11 @@ function particleCard(signal){
    gl.viewport(0,0,surface.width,surface.height);
    gl.uniform2f(loc('size'),w,h);gl.uniform1f(loc('dpr'),ratio);
    const map=document.createElement('canvas'), c=map.getContext('2d',{willReadFrequently:true});
-   const width=Math.min(frame.width,ph*photo.naturalWidth/photo.naturalHeight)*.96;
+   const width=Math.min(frame.width,ph*photo.naturalWidth/photo.naturalHeight);
    const height=width*photo.naturalHeight/photo.naturalWidth;
    const W=map.width=Math.round(Math.min(width*.82,440)), H=map.height=Math.round(W*height/width);
    c.drawImage(photo,0,0,W,H);
-   const pixels=c.getImageData(0,0,W,H).data;
+   const matte=c.getImageData(0,0,W,H),pixels=matte.data;
    const points=[],step=width/W;
    // Remove only near-white pixels connected to the studio backdrop.
    const seen=new Uint8Array(W*H),queue=[0];
@@ -87,12 +91,21 @@ function particleCard(signal){
      seen[i]=1;queue.push(i-1,i+1,i-W,i+W);
    }
    for(let i=0;i<seen.length;i++){
-     if(seen[i])continue;
+     // Feather the studio background into black without reducing photo resolution.
+     const green=pixels[4*i+1];
+     const edge=seen[i-1]||seen[i+1]||seen[i-W]||seen[i+W];
+     const hair=i<W*H*.43 && (i<W*H*.26 || i%W<W*.22 || i%W>W*.78);
+     const alpha=seen[i]?0:hair||edge?Math.max(0,Math.min(255,(226-green)*2.1)):255;
+     pixels[4*i+3]=alpha;
+     if(!alpha)continue;
      const l=(pixels[4*i]*.3+pixels[4*i+1]*.6+pixels[4*i+2]*.1)/255;
      const px=(i%W+Math.random()*.55)*step+(frame.width-width)/2;
      const py=(Math.floor(i/W)+Math.random()*.55)*step+top+ph-height;
      points.push(px,py,.14+.98*l,Math.random(),0,step);
    }
+   c.putImageData(matte,0,0);
+   photo.style.setProperty('--cutout','url("'+map.toDataURL()+'")');
+   photo.style.setProperty('--frame',width+'px '+height+'px');
    map.width=Math.ceil(w);map.height=Math.ceil(h);
    const font=getComputedStyle(name);
    c.font='900 '+font.fontSize+' Tight';c.letterSpacing=font.letterSpacing;
@@ -120,8 +133,15 @@ function particleCard(signal){
      return clamp(Math.min(innerHeight-a,a+length)/span);
    }
    const p=amount(top,ph), q=amount(bioTop,bioHeight);
+   const reveal=clamp((p-.59)/.37);
+   photo.style.opacity=reveal*reveal*(3-2*reveal);
    name.style.opacity=clamp((q-.76)/.24);
    details.forEach((el,i)=>el.style.opacity=clamp((q-.28-i*.09)*2.1));
+   if(p>=.96&&q>=1){
+     if(!surface.hidden)surface.hidden=true;
+     return;
+   }
+   surface.hidden=false;
    gl.uniform2f(uProgress,p,q);
    gl.uniform1f(uTime,t*.001);gl.uniform2f(uMouse,x,y);
    gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.POINTS,0,count);
@@ -144,7 +164,8 @@ function particleCard(signal){
  function clean(){
    visible=false;cancelAnimationFrame(raf);observer.disconnect();resize.disconnect();
    card.classList.remove('particles');surface.remove();
-   for(const el of [name,...details])el.style.opacity='';
+   photo.style.removeProperty('--cutout');photo.style.removeProperty('--frame');
+   for(const el of [photo,name,...details])el.style.opacity='';
    gl.deleteBuffer(buffer);gl.deleteProgram(program);
  }
  surface.addEventListener('webglcontextlost',clean,{signal});

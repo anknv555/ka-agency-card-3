@@ -150,6 +150,11 @@ footer .strip{margin-inline:calc(-1 * var(--edge))}
 .flow .rail article{border:0}.flow .rail h2{line-height:.98}
 #team article{position:relative}
 #team .particles .portrait,#team .particles .bio{background:transparent}
-.particles .portrait img{opacity:0}
+.particles .portrait img{
+ position:relative;z-index:1;opacity:0;object-position:center bottom;
+ -webkit-mask:var(--cutout) center bottom / var(--frame) no-repeat;
+ mask:var(--cutout) center bottom / var(--frame) no-repeat;
+}
+.particles canvas[hidden]{display:none}
 .particles canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .particles .bio{z-index:1}
