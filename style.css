@@ -37,7 +37,10 @@ aside{position:absolute;right:1.55vw;writing-mode:vertical-rl;letter-spacing:.11
 .baseline a{padding-left:0}
 .strip{overflow:hidden;background:#000;color:white;padding:1.25vw 0;font:800 2.45vw/1 Tight,sans-serif;letter-spacing:-.025em;white-space:pre}
 .strip div{width:max-content;display:flex}
-#team{background:black;color:white}
+#team{background:black;color:white;overflow:clip}
+.portrait{overflow:hidden;background:white}
+.bio{position:relative;background:black}
+
 #team article{display:grid;grid-template-columns:1fr 1fr;align-items:center}
 #team img{display:block;width:100%;height:auto;max-height:100svh;object-fit:contain;background:white;filter:grayscale(1) contrast(1.1)}
 .bio{min-width:0;padding:var(--edge)}
@@ -102,6 +105,10 @@ footer .strip{margin-inline:calc(-1 * var(--edge))}
  .caption{gap:7vw}
  #manifest,footer{padding-top:10vw}
  #manifest h2{font-size:8.6vw;line-height:1}
+ #manifest{gap:3svh}
+ #manifest h2.compact{font-size:13vw;line-height:1.04}
+ #manifest .compact span{overflow:visible}
+
  footer h2{font-size:11vw}
  .links{align-items:stretch;flex-direction:column;gap:5vh}
  .links .cta{justify-content:space-between}

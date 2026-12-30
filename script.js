@@ -31,6 +31,21 @@ panels.forEach((p,k)=>{
 all('.strip div').forEach(el=>el.append(el.firstElementChild.cloneNode(true)));
 all('.label').forEach(el=>el.insertAdjacentHTML('beforeend','<i class="rule"></i>'));
 const titles=all('h1,h2');
+const manifesto=$('#manifest h2');
+const originalRows=[...manifesto.children].map(row=>row.textContent);
+const narrow=matchMedia('(max-width:800px) and (orientation:portrait)');
+function arrangeManifest(){
+ const rows=narrow.matches?['Сначала','выясняю,','зачем вам','сайт. Затем','собираю','прототип','и вместе','с вами','проверяю,','как он','работает.']:originalRows;
+ manifesto.classList.toggle('compact',narrow.matches);
+ manifesto.replaceChildren(...rows.map(text=>{
+   const row=document.createElement('span');
+   row.textContent=text;
+   return row;
+ }));
+ fit();
+}
+arrangeManifest();
+narrow.addEventListener('change',arrangeManifest);
 // Fit each title to its column after the local Cyrillic face is ready.
 function fit(){
  titles.forEach(t=>{
@@ -38,7 +53,7 @@ function fit(){
    const width=t.matches('h1')?innerWidth*(innerWidth<=800?.889:.548):
      t.closest('.bio')?t.clientWidth:t.parentElement.clientWidth-2*parseFloat(getComputedStyle(t.parentElement).paddingLeft);
    const max=Math.max(...[...t.children].map(s=>{const r=document.createRange();r.selectNodeContents(s);return r.getBoundingClientRect().width}));
-   if(max>0)t.style.fontSize=Math.min(t.closest(".rail")?innerHeight*.19:Infinity,parseFloat(getComputedStyle(t).fontSize)*width/max*(t.closest('#manifest')?.99:.985))+'px';
+   if(max>0)t.style.fontSize=Math.min(t.closest(".rail")?innerHeight*.19:t.matches(".compact")?innerHeight*.062:Infinity,parseFloat(getComputedStyle(t).fontSize)*width/max*(t.closest('#manifest')?.99:.985))+'px';
  });
 }
 let lenis;
@@ -197,10 +212,21 @@ document.fonts.ready.then(()=>{
    if(!context.conditions.motion)return;
    const desk=context.conditions.desktop,ctrl=new AbortController(),signal=ctrl.signal;
    document.body.classList.add('motion');
-   titles.forEach(split);
+   titles.filter(t=>t!==manifesto&&!t.closest('#team')).forEach(split);
    fit();
    if(desk)pointer(signal);
-   titles.filter(t=>!t.matches('h1')&&!t.closest('#services')).forEach(t=>{
+   // The portrait and biography enter separately on narrow screens.
+   gsap.timeline({scrollTrigger:{trigger:'.portrait',start:'top 89%',once:true}})
+     .from('.portrait',{clipPath:'inset(16% 12% 65% 12%)',y:48,duration:1.1,ease:'power3.out'})
+     .from('.portrait img',{scale:1.16,yPercent:5,duration:1.45,ease:'power3.out'},0);
+   gsap.timeline({scrollTrigger:{trigger:'.bio',start:'top 91%',once:true}})
+     .from('.bio',{y:46,duration:1,ease:'power3.out'})
+     .from('.bio small',{opacity:0,y:14,duration:.5},.06)
+     .from('.bio h2 span',{opacity:0,yPercent:60,clipPath:'inset(0 0 100% 0)',duration:.85,stagger:.11,ease:'power3.out'},.12)
+     .from('.bio .role,.bio p',{opacity:0,y:24,duration:.68,stagger:.12,ease:'power3.out'},.4);
+   gsap.from(manifesto.children,{opacity:0,y:28,duration:.6,stagger:.045,ease:'power3.out',
+     scrollTrigger:{trigger:manifesto,start:'top 92%',once:true}});
+   titles.filter(t=>t.closest('footer')).forEach(t=>{
      ScrollTrigger.create({trigger:t,start:'top 94%',animation:letters(t),once:true});
    });
    syncServices();
