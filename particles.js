@@ -60,14 +60,13 @@ function particleCard(signal){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
  surface.setAttribute('aria-hidden','true');
  card.append(surface);
- let count=0,x=-500,y=-500,w,h,top,ph,bioTop,bioHeight,raf,visible=false;
+ let count=0,x=-500,y=-500,w,h,top,ph,raf,visible=false;
  const details=all('.bio small,.bio .role,.bio p');
  function build(){
    if(!photo.naturalWidth||signal.aborted)return;
-   const box=card.getBoundingClientRect(), frame=photo.getBoundingClientRect();
+   const box={width:card.offsetWidth,height:card.offsetHeight,top:0,left:0}, frame={width:photo.offsetWidth,height:photo.offsetHeight,top:0};
    const bio=$('.bio').getBoundingClientRect();
    w=box.width;h=box.height;top=frame.top-box.top;ph=frame.height;
-   bioTop=bio.top-box.top;bioHeight=bio.height;
    const ratio=Math.min(2,devicePixelRatio);
    surface.width=w*ratio;surface.height=h*ratio;
    gl.viewport(0,0,surface.width,surface.height);
@@ -95,11 +94,12 @@ function particleCard(signal){
    }
    map.width=Math.ceil(w);map.height=Math.ceil(h);
    const font=getComputedStyle(name);
-   c.font='900 '+font.fontSize+' Tight';c.letterSpacing=font.letterSpacing;
-   c.textBaseline='middle';c.fillStyle='white';
+   c.font='400 '+font.fontSize+' Tight';c.letterSpacing=font.letterSpacing;
+   c.textBaseline='middle';c.textAlign=font.textAlign==='center'?'center':'left';c.fillStyle='white';
+   const bioOffset=()=>name.closest(".bio").offsetTop;
    for(const row of name.children){
-     const r=row.getBoundingClientRect();
-     c.fillText(row.textContent.toUpperCase(),r.left-box.left+parseFloat(getComputedStyle(row).paddingLeft),r.top-box.top+r.height/2);
+     const r={top:row.offsetTop+bioOffset(),left:row.offsetLeft+row.closest(".bio").offsetLeft,height:row.offsetHeight};
+     c.fillText(row.textContent.toUpperCase(),r.left-box.left+(c.textAlign==="center"?row.offsetWidth/2:0),r.top-box.top+r.height/2);
    }
    const mask=c.getImageData(0,0,map.width,map.height).data;
    for(let j=0;j<map.height;j+=2)for(let i=0;i<map.width;i+=2){
@@ -114,12 +114,9 @@ function particleCard(signal){
  const clamp=n=>Math.max(0,Math.min(1,n));
  function draw(t){
    if(!count)return;
-   const pos=card.getBoundingClientRect().top;
-   function amount(start,length){
-     const a=pos+start, span=Math.min(innerHeight*.48,length*.78);
-     return clamp(Math.min(innerHeight-a,a+length)/span);
-   }
-   const p=amount(top,ph), q=amount(bioTop,bioHeight);
+   const visibility=1-Math.min(1,Math.abs((window.routePosition||0)-1)*1.5);
+
+   const p=visibility, q=visibility;
    name.style.opacity=clamp((q-.76)/.24);
    details.forEach((el,i)=>el.style.opacity=clamp((q-.28-i*.09)*2.1));
    gl.uniform2f(uProgress,p,q);
@@ -128,6 +125,7 @@ function particleCard(signal){
  }
  function loop(t){
    if(!visible)return;
+   if(Math.abs((window.routePosition||0)-1)>1.05){raf=requestAnimationFrame(loop);return;}
    draw(t);raf=requestAnimationFrame(loop);
  }
  const observer=new IntersectionObserver(([entry])=>{
