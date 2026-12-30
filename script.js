@@ -7,11 +7,43 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(v,b));
 const links=all('a[href^="#"]');
 let step,active=-1,pos=0,px=0,py=0,tx=0,ty=0,controller,lenis,ready=false;
 serviceDemos();
+let zoomed=false,returnTimer;
+function focusCard(on){
+ clearTimeout(returnTimer);
+ document.body.classList.toggle('returning',!on);
+ if(!on)returnTimer=setTimeout(()=>document.body.classList.remove('returning'),360);
+ zoomed=on;
+ document.body.classList.toggle('zoomed',on);
+ if(on){
+   clearTimeout(timer);
+   if(lenis){lenis.scrollTo(active*step,{immediate:true,force:true});lenis.stop()}
+   else window.scrollTo(0,active*step);
+   closeMenu();
+ }else lenis?.start();
+ pages.slice(1).forEach(panel=>{
+   const button=panel.querySelector('.zoom');
+   const big=on&&panel.classList.contains('active');
+   button.textContent=big?'↙':'↗';
+   button.setAttribute('aria-label',big?'Вернуться к прокрутке':'Приблизить карточку');
+   button.setAttribute('aria-pressed',String(big));
+ });
+}
+for(const panel of pages.slice(1)){
+ panel.insertAdjacentHTML('beforeend','<button class="zoom" aria-label="Приблизить карточку" aria-pressed="false">↗</button>');
+ panel.addEventListener('click',e=>{
+   if(!panel.classList.contains('active')||e.target.closest('a,input,label,select,button:not(.zoom)'))return;
+   focusCard(!zoomed);
+ });
+}
+document.addEventListener('click',e=>{if(zoomed&&!e.target.closest('.panel'))focusCard(false)});
+addEventListener('wheel',e=>{if(zoomed&&!e.ctrlKey)e.preventDefault()},{passive:false});
+addEventListener('touchmove',e=>{if(zoomed&&e.touches.length===1)e.preventDefault()},{passive:false});
 function resize(){
  step=(document.documentElement.scrollHeight-innerHeight)/n;
  if(ready)paint();
 }
 function navigate(i){
+ if(zoomed)focusCard(false);
  clearTimeout(timer);
  origin=clamp(i,0,n);settled=false;
  const target=origin*step;
@@ -32,7 +64,8 @@ links.forEach(a=>a.onclick=e=>{
 });
 buttons.forEach((b,i)=>b.onclick=()=>navigate(active+(i?1:-1)));
 addEventListener('keydown',e=>{
- if(e.key==='Escape')closeMenu();
+ if(e.key==='Escape'){closeMenu();if(zoomed)focusCard(false);return}
+ if(zoomed){if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key))e.preventDefault();return}
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','PageUp','PageDown'].includes(e.key)){
    e.preventDefault();navigate(active+(['ArrowRight','ArrowDown','PageDown'].includes(e.key)?1:-1));
@@ -41,6 +74,7 @@ addEventListener('keydown',e=>{
 let touch;
 addEventListener('touchstart',e=>{origin=Math.round(pos);settled=false;touch=e.touches.length===1?e.touches[0]:null},{passive:true});
 addEventListener('touchend',e=>{
+ if(zoomed){touch=null;return}
  if(!touch)return;
  const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;
  if(Math.abs(dx)>Math.max(46,Math.abs(dy)*1.5))navigate(active-Math.sign(dx));
@@ -49,7 +83,7 @@ addEventListener('touchend',e=>{
 },{passive:true});
 let timer,origin=0,settled=true,lastWheel=-1000,wheelDirection=0;
 addEventListener('wheel',e=>{
- if(e.ctrlKey||!e.deltaY||e.target.closest('#sections')&&innerWidth<=800)return;
+ if(zoomed||e.ctrlKey||!e.deltaY||e.target.closest('#sections')&&innerWidth<=800)return;
  const direction=Math.sign(e.deltaY);
  if(direction!==wheelDirection||performance.now()-lastWheel>210){
    origin=Math.round(pos);
@@ -62,6 +96,8 @@ addEventListener('touchcancel',()=>touch=null);
 
 function syncPosition(){
  if(!step)return;
+ if(Math.abs(scrollY/step-active)>.035)document.body.classList.remove('returning');
+ if(zoomed){pos=active;paint();return}
  if(settled){origin=Math.round(pos);settled=false}
  pos=clamp(scrollY/step,0,n);
  clearTimeout(timer);
@@ -88,7 +124,7 @@ function paint(){
      if(a.hash==='#'+pages[active].id)a.setAttribute('aria-current','page');
      else a.removeAttribute('aria-current');
    }
-   $('.steps span').textContent=String(active+1).padStart(2,'0')+' / 10';
+   $('.steps span').textContent=String(active+1).padStart(2,'0')+' / 08';
    buttons[0].disabled=active===0;buttons[1].disabled=active===n;
    $('.hint').hidden=active!==0;
    if(!reduced.matches){
@@ -113,14 +149,14 @@ function paint(){
    }
    if(dist>=.97||reduced.matches&&i!==selected){el.style.visibility='hidden';return}
    el.style.visibility='visible';
-   const ang=d*4.85;
+   const ang=d*4.15;
    const shift=mobile?innerWidth*.46:innerWidth*.34;
    const x=Math.sin(ang)*shift-(i===n?(mobile?0:innerWidth*.095):0);
    const y=d*innerHeight*.55-Math.sin(d*3.14)*innerHeight*.09-(i===n?innerHeight*(mobile?.166:.12):0);
    const z=(Math.cos(ang)-1)*(mobile?310:410);
-   const spin=ang*180/Math.PI;
+   const spin=ang*41;
    el.style.opacity=clamp(1.05-dist*1.12);
-   el.style.setProperty('--ink',clamp(1.6-dist*5));
+   el.style.setProperty('--ink',clamp(1.35-dist*5));
    el.style.zIndex=String(100-Math.round(dist*40));
    el.style.transform='translate(-50%,-50%) translate3d('+x+'px,'+y+'px,'+z+'px) rotateY('+(spin+px*6+(mobile||i===n||reduced.matches?0:-5))+'deg) rotateX('+(-py*5+sgn*Math.sin(ang)*6)+'deg) rotateZ('+(mobile||reduced.matches?0:1.6)+'deg)';
    maskCard(el,dist);
@@ -130,7 +166,7 @@ function setup(){
  controller?.abort();controller=new AbortController();
  lenis?.destroy();lenis=null;
  if(!reduced.matches){
-   particleCard(controller.signal);
+
    if(matchMedia('(pointer:fine)').matches&&window.Lenis)lenis=new Lenis({lerp:.115,wheelMultiplier:1.45});
  }
  resize();syncPosition();

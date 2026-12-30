@@ -1,6 +1,6 @@
 import {canopy,coupe} from './detail.js';
-import {architecture} from './architecture.js';
-import {rain} from './rain.js';
+import {architecture} from './architecture.js?v=water2';
+import {rain} from './rain.js?v=water2';
 import * as T from './assets/vendor/three.module.min.js';
 const canvas=document.querySelector('#city');
 const gpu=canvas.getContext('webgl2',{alpha:true,antialias:true});
@@ -80,8 +80,7 @@ function build(){
      pool(scene,x+1.6,.02,6.6,4.2,5,0x439fff,.5);
    }
  }
- box(0,2.15,2.46,3.8,.12,2.3,0x273b4f);
- box(0,2.08,3.61,3.8,.05,.05,0xb0f9ff,true);
+
  pool(scene,0,.115,3.1,5,3,0x6fdcff);
  flush(scene);
  // Reflections on the pavement and facade rim lights.
@@ -192,7 +191,7 @@ function build(){
    const dt=Math.min(.08,(now-last)/1000);last=now;dirty=false;
    if(!window.routePosition&&document.body.classList.contains('rendered'))return;
    if(!reduced.matches){t+=dt;dx+=(mx-dx)*.055;dy+=(my-dy)*.055}
-   const travel=window.routePosition||0,p=Math.max(0,travel-1);
+   const travel=window.routePosition||0,p=travel>=6?travel+1:Math.max(0,travel-1)*1.4;
    const ease=T.MathUtils.smoothstep(p,6.7,8),entry=T.MathUtils.smoothstep(travel,.08,1);
    const angle=-4.95+5.35*T.MathUtils.smoothstep(p,0,5.8)+Math.sin(t*.16)*.05+dx*.13;
    const radius=innerWidth<760?16.8:13.6;

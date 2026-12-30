@@ -1,7 +1,7 @@
 import * as T from './assets/vendor/three.module.min.js';
 export function rain(scene){
  const geometry=new T.BufferGeometry(),pts=[];
- const N=innerWidth<760?19500:41000;
+ const N=innerWidth<760?37000:68000;
  for(let i=0;i<N;i++)pts.push(Math.random()*42-21,Math.random()*25,Math.random()*42-21);
  geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));
  const uniforms={time:{value:0},level:{value:0},origin:{value:new T.Vector3()}};
@@ -28,7 +28,7 @@ export function rain(scene){
   float line=(1.-smoothstep(.0,.13,abs(p.x)))*(1.-abs(p.y));
   float drop=1.-smoothstep(.025,.205,length((p-vec2(0.,.56))*vec2(1.75,1.)));
   vec3 hue=mix(vec3(.18,.52,.9),vec3(.85,.91,1.),seed);
-  gl_FragColor=vec4(hue,energy*(line*.26+drop*.52));
+  gl_FragColor=vec4(hue,energy*(line*.44+drop*.61));
  }`});
  const shower=new T.Points(geometry,material);
  shower.frustumCulled=false;scene.add(shower);

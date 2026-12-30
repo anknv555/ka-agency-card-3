@@ -21,7 +21,10 @@ function precipitation(){
  const c=bead.getContext('2d'),g=c.createRadialGradient(16,16,1,16,16,15);
  g.addColorStop(0,'#2665a329');g.addColorStop(.58,'#6dcbff5a');g.addColorStop(.82,'#a4eeffe6');g.addColorStop(.93,'#6088c9');g.addColorStop(1,'#30698600');
  c.fillStyle=g;c.fillRect(0,0,32,32);c.fillStyle='#edffff';c.beginPath();c.ellipse(10,9,4,2,-.68,0,7);c.fill();
- const drops=Array.from({length:460},()=>[Math.random(),Math.random(),Math.random()]);
+ const drops=Array.from({length:innerWidth<760?620:1380},()=>[Math.random(),Math.random(),Math.random()]);
+ const streaks=Array.from({length:innerWidth<760?1000:2550},()=>[Math.random(),Math.random(),Math.random()]);
+ // Each bead has its own resting place on the glass and orbital phase.
+ const orbit=Array.from({length:innerWidth<760?1700:3100},()=>[Math.random()-.5,Math.random()-.5,Math.random(),Math.random()]);
  const fragments=[];
  let prev=0,last=0;
  function resize(){
@@ -40,24 +43,53 @@ function precipitation(){
    }
    ctx.clearRect(0,0,layer.width,layer.height);
    const speed=p-prev;
-   ctx.globalAlpha=clamp((p-.36)*1.6)*.5;
+   const strength=clamp((p-.22)*1.62);
+   const w=layer.width,h=layer.height;
+   ctx.strokeStyle='#c9e8ff';
+   for(let j=0;j<3;j++){
+     ctx.beginPath();ctx.globalAlpha=strength*(.16+.067*j);
+     ctx.lineWidth=.57+.28*j;
+     for(let q=j;q<streaks.length;q+=3){
+       const [x,y,r]=streaks[q];
+       const v=(y+now*(.00036+.00022*j+.00013*r))%1;
+       const length=(4+2.6*j)*(1+r);
+       const sx=((x+.104*(1-v))%1)*w,sy=v*(h+28)-24;
+       ctx.moveTo(sx,sy);ctx.lineTo(sx-length*.145,sy+length);
+     }
+     ctx.stroke();
+   }
+   ctx.globalAlpha=strength*.56;
    for(const [x,y,r] of drops){
-     const size=1+r**7*8;
-     const v=(y+now*(.00002+r*.000044))%1;
-     ctx.drawImage(bead,(x+.03*(1-v))%1*innerWidth,v*innerHeight,size,size*1.25);
+     const size=1+r**7*7;
+     const v=(y+now*(.00005+r*.00017))%1;
+     ctx.drawImage(bead,(x+.07*(1-v))%1*w,v*h,size,size*1.41);
    }
    for(let i=1;i<pages.length;i++){
      const dist=Math.abs(p-i);
-     if(!speed||dist>.86||dist<.012)continue;
+     if(dist>.93||dist<.003)continue;
      const card=pages[i],rect=card.getBoundingClientRect();
      const out=dist>Math.abs(prev-i);
-     const amount=Math.min(260,Math.ceil(Math.abs(speed)*3200));
-
+     const amount=Math.min(150,Math.ceil(Math.abs(speed)*1850));
+     const turn=clamp(dist/.85),sign=Math.sign(i-p);
+     ctx.globalAlpha=strength*.87*clamp(dist*13)*clamp((.9-dist)*2);
+     const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+     const span=Math.min(w,h);
+     const cw=card.offsetWidth,ch=card.offsetHeight;
+     for(const [u,v,r,seed] of orbit){
+       const f=clamp(turn*(1.1+.36*seed)-.14*r);
+       const a=f*(6.28+2.6*r)*sign;
+       const radius=f*span*(.06+.55*r);
+       const arm=a+Math.floor(seed*3)*2.0944+4.4*r+u*.36;
+       const dx=u*cw*(1-f)**3,dy=v*ch*(1-f)**3;
+       const x=cx+(w*.5-cx)*f*.63+Math.cos(a)*dx-Math.sin(a)*dy+Math.cos(arm)*radius;
+       const y=cy+Math.sin(a)*dx+Math.cos(a)*dy+Math.sin(arm)*radius*.62-f*f*h*.32;
+       const size=1.6+r*r*4.8;
+       ctx.drawImage(bead,x,y,size,size*(1+f*.79));
+     }
+     if(!out)continue;
      for(let j=0;j<amount;j++){
-       const u=Math.random(),v=Math.random();
-       const x=rect.left+u*rect.width,y=rect.top+v*rect.height;
-       const t=out?1.06+Math.random()*.22:.23+Math.random()*.32;
-       fragments.push({x,y,vx:(Math.random()-.5)*140,vy:70+Math.random()*260,r:1+Math.random()**2*5,age:0,t,out});
+       const x=rect.left+Math.random()*rect.width,y=rect.top+Math.random()*rect.height;
+       fragments.push({x,y,vx:(Math.random()-.5)*140,vy:70+Math.random()*260,r:1+Math.random()**2*5,age:0,t:1.06+Math.random()*.22,out});
      }
    }
    if(fragments.length>4200)fragments.splice(0,fragments.length-4200);
@@ -67,7 +99,7 @@ function precipitation(){
      if(a>1){fragments.splice(j,1);continue}
      const t=f.out?f.age:(1-a)*.53;
      const x=f.x+f.vx*t,y=f.y+(f.out?1:-1)*t*(f.vy+innerHeight*t);
-     if(f.out&&p>8.7&&y>innerHeight*.82){
+     if(f.out&&p>pages.length-1.3&&y>innerHeight*.82){
        if(!f.impact)f.impact=f.age;
        const life=(f.age-f.impact)*5;
        if(life>1){fragments.splice(j,1);continue}

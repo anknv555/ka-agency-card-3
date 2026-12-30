@@ -100,6 +100,35 @@ export function architecture(scene,rnd,box,flush){
  cylinder(1.64,.55,H+.38,steel);cylinder(1.64,.043,H+.672,ring);
  cylinder(1.23,.35,H+.81,steel);cylinder(.025,2.5,H+2.01,ring);
  cylinder(.054,.09,H+3.28,new T.MeshBasicMaterial({color:0xff5467}));
+ // A curved portico follows the tower radius. Front faces point towards +Z.
+ function arc(radius,y,h,angle,mat,open=false){
+   const geo=new T.CylinderGeometry(radius,radius,h,80,1,open,-angle/2,angle);
+   const part=new T.Mesh(geo,mat);part.position.y=y;scene.add(part);
+ }
+ const stone=new T.MeshStandardMaterial({color:0x344656,roughness:.48});
+ const lobby=new T.MeshStandardMaterial({color:0x0d293e,metalness:.48,roughness:.16});
+ const edge=new T.MeshBasicMaterial({color:0x8be4f3});
+ const warm=new T.MeshBasicMaterial({color:0xffe6bc});
+ for(let j=0;j<4;j++){
+   const r=3.45-j*.26;
+   arc(r,.14+j*.095,.098,2.14,stone);
+   arc(r+.003,.176+j*.095,.012,2.14,edge,true);
+ }
+ arc(1.914,1.31,1.74,2.14,lobby,true);
+ arc(3.21,2.21,.17,2.14,steel);
+ arc(3.225,2.15,.027,2.14,edge,true);
+ arc(3.21,2.306,.026,2.14,stone);
+ for(let j=-5;j<=5;j++){
+   const a=j*.204;
+   box(Math.sin(a)*1.937,1.31,Math.cos(a)*1.937,.035,1.68,.04,0x8298ae,false,a);
+   if(Math.abs(j)<3)box(Math.sin(a)*1.97,1.31,Math.cos(a)*1.97,.012,1.59,.015,0xffeac7,true,a);
+   const bulb=new T.Mesh(new T.SphereGeometry(.052,8,6),warm);
+   bulb.position.set(Math.sin(a)*2.89,2.114,Math.cos(a)*2.89);scene.add(bulb);
+ }
+ for(const a of [-.88,.88]){
+   const column=new T.Mesh(new T.CylinderGeometry(.065,.086,1.7,18),steel);
+   column.position.set(Math.sin(a)*2.53,1.31,Math.cos(a)*2.53);scene.add(column);
+ }
  // Repeating street blocks in all directions with setbacks and illuminated rooflines.
  const buildings=new T.Group();scene.add(buildings);
  const mats=[];
@@ -122,17 +151,35 @@ export function architecture(scene,rnd,box,flush){
    mats.push(new T.MeshBasicMaterial({map:texture(m)}));
  }
  const cube=new T.BoxGeometry();
+ // Use only the four vertical faces for the repeated window texture.
+ const walls=cube.groups.filter(g=>![2,3].includes(g.materialIndex));
+ cube.setIndex(walls.flatMap(g=>Array.from(cube.index.array.slice(g.start,g.start+g.count))));
+ cube.clearGroups();
+ function roof(x,h,z,w,d){
+   box(x,h,z,w+.055,.118,d+.055,0x243241);
+   for(const sign of [-1,1]){
+     box(x,h+.14,z+sign*d/2,w+.1,.22,.07,0x435064);
+     box(x+sign*w/2,h+.14,z,.07,.22,d,0x435064);
+   }
+   box(x-w*.14,h+.42,z,w*.39,.78,d*.4,0x172636);
+   box(x-w*.14,h+.83,z,w*.41,.055,d*.42,0x3e4c57);
+   for(let q=-1;q<=1;q++){
+     box(x+w*.26,h+.25,z+q*d*.23,w*.17,.43,d*.16,0x3a4d5e);
+     for(let l=-2;l<=2;l++)box(x+w*.26+l*.16,h+.47,z+q*d*.23,.076,.025,d*.128,0x0f1721);
+   }
+ }
  for(let i=-12;i<=12;i++)for(let j=-11;j<=11;j++){
    const x=i*8.6,z=j*10;
    if(Math.hypot(x,z)<25||j===1||rnd()<.15)continue;
    const h=7+rnd()**1.6*39,w=5+rnd()*2.5;
    const mesh=new T.Mesh(cube,pick(mats));mesh.scale.set(w,h,6.6);mesh.position.set(x,h/2,z);buildings.add(mesh);
-   box(x,h+.27,z,w*.63,.55,4,0x101c31);
+   roof(x,h,z,w,6.6);
    if(rnd()>.5)box(x,h+.65,z,.1,.3,.1,0xff556e,true);
  }
  for(let i=-5;i<=5;i++){
    const x=i*7.7,z=i===0?-8:-3.6,h=12+rnd()*11;
    const b=new T.Mesh(cube,pick(mats));b.scale.set(7.25,h,6.25);b.position.set(x,h/2,z);buildings.add(b);
+   roof(x,h,z,7.25,6.25);
    for(let q=0;q<12;q++)box(x+q*.6-3.3,h/2,z+3.14,.043,h,.08,0x1a3247);
    box(x,2.37,z+3.35,7.4,.15,.65,0x143348);
    box(x,2.31,z+3.68,7.32,.035,.02,0xc0eaff,true);
